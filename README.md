@@ -101,10 +101,8 @@ only fire hover state on real motion. `WCU_INPUT_STYLE=instant` turns it off.
 
 ## Install
 
-Not on PyPI yet — install from the repository:
-
 ```bash
-pip install "wayland-computer-use[linux] @ git+https://github.com/wh0ami3/wayland-computer-use"
+pip install "wayland-computer-use[linux]"
 ```
 
 Requirements on Linux: a Wayland session, `xdg-desktop-portal` with a backend
