@@ -22,10 +22,12 @@ Wayland is deliberately built so that a client cannot read another window's
 pixels or deliver synthetic input to it. That is a security feature, and it
 means the entire X11 automation stack is dead on a modern session:
 
-- **Ubuntu 26.04 LTS** (April 2026) is the first Ubuntu LTS shipping **without
-  an Xorg session** — there is nothing to fall back to.
-- **RHEL 10** dropped X.Org.
-- **GNOME 49** removed its X11 session.
+- **Ubuntu 26.04 LTS** (23 April 2026) is the first Ubuntu LTS whose default
+  desktop ships **without a GNOME-on-Xorg session** to fall back to.
+- **RHEL 10** removed the X.Org server, keeping only XWayland — it is listed
+  under *Removed features* in the release documentation.
+- **GNOME 49** disabled the GNOME-on-X11 session (GDM still launches other
+  X11 sessions); the X11 backend itself was removed in **GNOME 50**.
 
 So anything built on `xdotool`, `pyautogui` or XTEST — which is most
 computer-use agents, most desktop RPA, and most desktop QA harnesses —
@@ -99,8 +101,10 @@ only fire hover state on real motion. `WCU_INPUT_STYLE=instant` turns it off.
 
 ## Install
 
+Not on PyPI yet — install from the repository:
+
 ```bash
-pip install wayland-computer-use[linux]
+pip install "wayland-computer-use[linux] @ git+https://github.com/wh0ami3/wayland-computer-use"
 ```
 
 Requirements on Linux: a Wayland session, `xdg-desktop-portal` with a backend
@@ -183,6 +187,21 @@ Known limits, stated plainly:
   than aiming at a screenshot. That is the next thing worth building.
 - The portal consent dialog cannot be avoided on first run by design. If you
   need it gone entirely, KWin exposes a private EIS interface that skips it.
+
+### How fast does it type?
+
+A portal-based input path in another project was measured at 3-4 characters per
+second and its author called it unusable, so this is worth measuring rather
+than claiming. `bench/typing_speed.py` reports the transport ceiling and the
+real `type_text` rate, for ASCII and non-ASCII, on your machine:
+
+```bash
+python bench/typing_speed.py
+```
+
+Two things keep the rate up here: paced typing is a deliberate default that
+`WCU_INPUT_STYLE=instant` removes, and any text over 120 characters skips
+per-character typing entirely and goes through the clipboard in one paste.
 
 Contributions welcome, especially a GNOME backend and an AT-SPI2 reader.
 
