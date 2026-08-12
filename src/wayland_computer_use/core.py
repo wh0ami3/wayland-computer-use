@@ -25,7 +25,7 @@ From code:
     from wayland_computer_use import Computer
     c = Computer()
     await c.click(100, 200)
-    await c.type_text("你好")       # this is the part that usually breaks
+    await c.type_text("привет")     # this is the part that usually breaks
 
 From the shell — designed to be driven by an LLM agent:
     wayland-computer screenshot [path.png]
@@ -457,7 +457,7 @@ class LinuxComputer:
         last = ""
         for attempt in range(SHOT_TRIES):
             # an old file at the same path would pass itself off as a fresh
-            # shot — the model would be analysing the previous screen
+            # shot — the model would be analyzing the previous screen
             Path(out).unlink(missing_ok=True)
             proc = await asyncio.create_subprocess_exec(
                 # -p: cursor in the shot — the model sees where the click
@@ -484,7 +484,7 @@ class LinuxComputer:
         raise RuntimeError(f"no screenshot after {SHOT_TRIES} tries: {last}")
 
     async def _glide(self, p: PortalInput, x: int, y: int) -> None:
-        """Take the cursor to the target: human-like (arc+tremor) or instant."""
+        """Take the cursor to target: human-like (arc+tremor) or instant."""
         start = _last_pos()
         if not _human_mode() or start is None:
             # instant mode, or the very first run (no previous position, so
@@ -651,7 +651,7 @@ class LinuxComputer:
             Path(path).unlink(missing_ok=True)
         answer = _focus_answer(journal, marker)
         if answer is None:
-            raise RuntimeError("KWin ran the script, but the journal is silent")
+            raise RuntimeError("KWin ran the script but the journal is silent")
         verdict, detail = answer
         return verdict == "OK", detail
 
