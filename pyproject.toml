@@ -24,10 +24,13 @@ classifiers = [
     "Topic :: Desktop Environment",
     "Topic :: Software Development :: Testing",
 ]
-dependencies = []
+# The portal client is required on Linux, where this package actually does its
+# work. Keeping it in an extra meant a plain `pip install wayland-computer-use`
+# on Linux imported and then raised ModuleNotFoundError at first use.
+dependencies = ["dbus-fast>=2.21; sys_platform == 'linux'"]
 
 [project.optional-dependencies]
-# Linux/Wayland: the portal client. Everything else is stdlib.
+# Kept so the documented `wayland-computer-use[linux]` form still resolves.
 linux = ["dbus-fast>=2.21"]
 # Windows fallback.
 windows = ["pyautogui>=0.9.54"]

@@ -50,12 +50,23 @@ def char_keysym(ch: str) -> int:
 
 Four lines, and Cyrillic, Greek, CJK and everything else types correctly.
 
-For comparison, as of August 2026: `ydotool type` handles US-ASCII only against
-a hardcoded layout (the UTF-8 patch has been sitting unmerged since 7 July);
-`kwin-mcp` looks each character up in a table built from four rows of US QWERTY
-and, on a miss, **skips the character and reports success**; Handy needs a
-separate `kwtype` binary on KDE because `wtype` has no
-`zwp_virtual_keyboard_manager_v1` there.
+For comparison, as of August 2026:
+
+| tool | non-ASCII on KDE / GNOME | how it fails |
+|---|---|---|
+| `ydotool` | no | US-ASCII against a hardcoded layout; the UTF-8 patch has been sitting unmerged since 7 July |
+| `kwin-mcp` | no | looks each character up in a table built from four rows of US QWERTY and, on a miss, **skips the character and reports success** |
+| `wdotool` | no | declares `"libei" \| "kde" \| "gnome" \| "uinput" => TypeUnicode::AsciiOnly` in `wdotool-core/src/capabilities.rs:525`; full Unicode exists only on the `wlr-protocols` backend, via a temporary xkb layout swap |
+| Handy | needs help | requires a separate `kwtype` binary on KDE, because `wtype` has no `zwp_virtual_keyboard_manager_v1` there |
+| this | **yes** | — |
+
+`wdotool` is worth reading: it covers the same backend combination (portal
+RemoteDesktop, libei/EIS, KWin over D-Bus, a GNOME Shell extension, uinput) and
+covers it well. The difference is narrow and it is this one. On the backends
+that matter for a stock KDE or GNOME desktop, libei is a sender context — the
+EIS server owns the keymap, so only keycodes already present in that keymap can
+be emitted, and anything else is dropped. Sending a keysym through the portal's
+`NotifyKeyboardKeysym` sidesteps that entirely.
 
 ### Input through the portal, with the consent dialog shown once
 
@@ -196,6 +207,22 @@ real `type_text` rate, for ASCII and non-ASCII, on your machine:
 ```bash
 python bench/typing_speed.py
 ```
+
+Measured on Arch Linux, KDE Plasma 6, Wayland, Python 3.13:
+
+| what | ASCII | Cyrillic |
+|---|---|---|
+| transport ceiling, no pacing | 346 chars/sec | 454 chars/sec |
+| `type_text`, default paced rhythm | 7.2 chars/sec | 9.0 chars/sec |
+| `type_text`, `WCU_INPUT_STYLE=instant` | 27.3 chars/sec | 29.6 chars/sec |
+| text over 120 chars, clipboard path | 318 chars/sec | 318 chars/sec |
+
+Two results are worth pulling out. **Cyrillic is not slower than ASCII — it is
+slightly faster**, because a keysym goes through the portal in one call while
+an ASCII character still walks the same path. And the slowest number here is
+roughly twice the 3-4 chars/sec that got the other implementation called
+unusable, while the paths a real workload actually takes are two orders of
+magnitude above it.
 
 Two things keep the rate up here: paced typing is a deliberate default that
 `WCU_INPUT_STYLE=instant` removes, and any text over 120 characters skips
